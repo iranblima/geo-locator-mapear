@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pesquisa</title>
+  <style>
+    :root { color-scheme: light dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #f4f5f7; color: #1a1a1a; padding: 24px;
+    }
+    .card {
+      background: #fff; max-width: 440px; width: 100%; border-radius: 16px;
+      padding: 32px 28px; box-shadow: 0 8px 30px rgba(0,0,0,.08); text-align: center;
+    }
+    h1 { font-size: 20px; margin: 0 0 12px; }
+    p { font-size: 15px; line-height: 1.5; color: #444; margin: 0 0 20px; }
+    button {
+      width: 100%; border: 0; border-radius: 10px; padding: 14px 18px;
+      font-size: 16px; font-weight: 600; cursor: pointer; background: #2b6cff; color: #fff;
+    }
+    button:disabled { opacity: .6; cursor: default; }
+    .secondary { background: transparent; color: #2b6cff; margin-top: 10px; font-weight: 500; }
+    .status { font-size: 14px; color: #666; margin-top: 16px; min-height: 20px; }
+    .err { color: #c0392b; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Teste Piloto - Reformulação da Metodologia do Projeto Mapear</h1>
+    <p>Para responder, precisamos registrar a sua localização atual. Ao continuar,
+       seu navegador vai pedir permissão para compartilhá-la. Seus dados serão usados
+       apenas para os fins desta pesquisa.</p>
+    <button id="go">Compartilhar localização e continuar</button>
+    <button id="skip" class="secondary" hidden>Continuar sem localização</button>
+    <div id="status" class="status"></div>
+  </div>
+
+  <script>
+    // ================== AJUSTE ESTES 3 VALORES ==================
+    // 1) A URL base do seu formulário (termina em /viewform)
+    var FORM_BASE  = "https://docs.google.com/forms/d/e/1FAIpQLSfxvwx9OFbu5-KzkYUb9XnP94KLgs7Xb9drMUtPYVdCcfPOVg/viewform";
+    // 2) O ID do campo Latitude  (ex.: "entry.123456789")
+    var ENTRY_LAT  = "entry.780203842";
+    // 3) O ID do campo Longitude (ex.: "entry.987654321")
+    var ENTRY_LNG  = "entry.2000492819";
+    // ===========================================================
+
+    var statusEl = document.getElementById("status");
+    var goBtn    = document.getElementById("go");
+    var skipBtn  = document.getElementById("skip");
+
+    function abrirFormulario(lat, lng) {
+      var url = FORM_BASE + "?usp=pp_url"
+              + "&" + ENTRY_LAT + "=" + encodeURIComponent(lat)
+              + "&" + ENTRY_LNG + "=" + encodeURIComponent(lng);
+      window.location.href = url;
+    }
+
+    function pedirLocalizacao() {
+      if (!navigator.geolocation) {
+        statusEl.textContent = "Seu navegador não suporta geolocalização.";
+        statusEl.className = "status err";
+        skipBtn.hidden = false;
+        return;
+      }
+      goBtn.disabled = true;
+      statusEl.className = "status";
+      statusEl.textContent = "Obtendo sua localização...";
+
+      navigator.geolocation.getCurrentPosition(
+        function (pos) {
+          statusEl.textContent = "Localização obtida. Abrindo o formulário...";
+          abrirFormulario(pos.coords.latitude, pos.coords.longitude);
+        },
+        function (err) {
+          goBtn.disabled = false;
+          statusEl.className = "status err";
+          if (err.code === 1) {
+            statusEl.textContent = "Permissão negada. Habilite a localização para continuar, ou prossiga sem ela.";
+          } else {
+            statusEl.textContent = "Não foi possível obter a localização. Tente novamente.";
+          }
+          skipBtn.hidden = false;
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+      );
+    }
+
+    goBtn.addEventListener("click", pedirLocalizacao);
+    skipBtn.addEventListener("click", function () { abrirFormulario("", ""); });
+  </script>
+</body>
+</html>
